@@ -6,6 +6,8 @@ import {
   type QuizEvaluation,
 } from '../data/desserts';
 import { createSeamlessCutout } from './stickerCutout';
+import { getDessertImage } from './dessertImages';
+import { getShareUrl } from './shareUrl';
 
 const POSTER_W = 1080;
 const POSTER_H = 1620;
@@ -16,11 +18,6 @@ const EDITORIAL_FONT =
   '"Playfair Display", "Noto Serif SC", Georgia, serif';
 const SANS_FONT =
   '"Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-
-function getShareUrl(): string {
-  if (typeof window === 'undefined') return 'https://example.com';
-  return `${window.location.origin}${window.location.pathname}`;
-}
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -315,7 +312,7 @@ export async function generateResultPoster({
   drawFourPointStar(ctx, centerX + 174, imgCY + 92, 10, '#A62226');
   drawFourPointStar(ctx, centerX - 146, imgCY + 108, 9, '#C9A45E');
 
-  const img = await loadImage(dessert.image);
+  const img = await loadImage(getDessertImage(dessert.id));
   if (img) {
     const seamless = createSeamlessCutout(img, imgSize, 32);
     ctx.save();
@@ -453,7 +450,7 @@ export async function generateResultPoster({
   ctx.stroke();
   ctx.restore();
 
-  const partnerImg = await loadImage(partner.image);
+  const partnerImg = await loadImage(getDessertImage(partner.id));
   if (partnerImg) {
     const partnerCutout = createSeamlessCutout(partnerImg, 112, 26);
     ctx.save();

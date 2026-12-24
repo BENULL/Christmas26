@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DESSERTS, type DessertId } from '../data/desserts';
 import { generateStickerDataUrl } from '../utils/stickerCutout';
+import { getDessertImage } from '../utils/dessertImages';
 
 interface TreeProps {
   className?: string;
@@ -169,7 +170,7 @@ export function ChristmasWelcomeScene() {
     const loadAll = async () => {
       const entries = await Promise.all(
         DESSERTS.map(async (item) => {
-          const url = await generateStickerDataUrl(item.image, 360, 16);
+          const url = await generateStickerDataUrl(getDessertImage(item.id), 360, 16);
           return [item.id, url] as const;
         }),
       );

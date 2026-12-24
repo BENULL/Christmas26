@@ -19,6 +19,8 @@ import { ChristmasWelcomeScene } from './components/ChristmasWelcomeScene';
 import { SharePosterModal } from './components/SharePosterModal';
 import { generateResultPoster } from './utils/posterGenerator';
 import { generateCutoutDataUrl, generateStickerDataUrl } from './utils/stickerCutout';
+import { getDessertImage } from './utils/dessertImages';
+import { getShareUrl } from './utils/shareUrl';
 
 type Stage = 'welcome' | 'quiz' | 'baking' | 'result';
 
@@ -48,10 +50,6 @@ function saveSession(answers: Record<string, string>) {
   } catch {
     // 无痕模式下忽略本地写入错误
   }
-}
-
-function getCleanShareUrl(): string {
-  return `${window.location.origin}${window.location.pathname}`;
 }
 
 /** 极简四角星装饰（呼应圣诞星与烫金贺卡） */
@@ -103,7 +101,7 @@ export default function App() {
     const loadMiniIcons = async () => {
       const entries = await Promise.all(
         DESSERTS.map(async (item) => {
-          const url = await generateStickerDataUrl(item.image, 96, 5);
+          const url = await generateStickerDataUrl(getDessertImage(item.id), 96, 5);
           return [item.id, url] as const;
         }),
       );
@@ -135,7 +133,7 @@ export default function App() {
       return;
     }
     let active = true;
-    void generateCutoutDataUrl(evaluation.dessert.image, 360).then((url) => {
+    void generateCutoutDataUrl(getDessertImage(evaluation.dessert.id), 360).then((url) => {
       if (active) setHeroCutout(url);
     });
     return () => {
@@ -250,7 +248,7 @@ export default function App() {
   };
 
   const handleCopyLink = async () => {
-    const url = getCleanShareUrl();
+    const url = getShareUrl();
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
@@ -423,7 +421,8 @@ export default function App() {
                       const isSelected =
                         pendingOptionId === opt.id || answers[activeQuestion.id] === opt.id;
                       const iconDessert = DESSERTS[(currentIndex * 2 + idx) % DESSERTS.length];
-                      const iconSrc = miniStickers[iconDessert.id] ?? iconDessert.image;
+                      const iconSrc =
+                        miniStickers[iconDessert.id] ?? getDessertImage(iconDessert.id);
                       return (
                         <button
                           key={opt.id}
@@ -519,7 +518,7 @@ export default function App() {
                       </span>
                     ) : (
                       <img
-                        src={heroCutout ?? evaluation.dessert.image}
+                        src={heroCutout ?? getDessertImage(evaluation.dessert.id)}
                         alt={evaluation.dessert.name}
                         referrerPolicy="no-referrer"
                         onError={() => handleImageError(evaluation.dessert.id)}
@@ -596,7 +595,8 @@ export default function App() {
 
                       {(() => {
                         const partner = DESSERT_MAP[evaluation.dessert.partnerId];
-                        const partnerSrc = miniStickers[partner.id] ?? partner.image;
+                        const partnerSrc =
+                          miniStickers[partner.id] ?? getDessertImage(partner.id);
                         return (
                           <div className="flex items-center gap-2.5">
                             <dt className="shrink-0 text-[11px] font-medium text-ink-muted sm:text-xs">
