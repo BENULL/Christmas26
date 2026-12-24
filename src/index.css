@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@theme {
+  /* 60% 明亮圣诞云杉绿体系（温暖明快、充满节庆生机） */
+  --color-evergreen: #1f5940;
+  --color-evergreen-deep: #15422f;
+  --color-evergreen-soft: #2a7253;
+  --color-evergreen-line: rgba(244, 219, 158, 0.34);
+
+  /* 30% 暖象牙羊皮纸与墨色（与水彩插画原纸无缝相融） */
+  --color-ivory: #fffcf5;
+  --color-ivory-soft: #f6f0e2;
+  --color-ink: #1e2d24;
+  --color-ink-soft: #48544b;
+  --color-ink-muted: #6c685c;
+  --color-rule: #ded3bc;
+
+  /* 10% 圣诞点缀色：明亮蔓越莓正红 & 暖亮香槟金 */
+  --color-crimson: #c42b30;
+  --color-crimson-hover: #a62226;
+  --color-gold: #e6c274;
+  --color-gold-bright: #f7e2ab;
+  --color-gold-deep: #966d24;
+
+  /* 字体体系 */
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-editorial: "Playfair Display", "Noto Serif SC", Georgia, serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-evergreen);
+    color: var(--color-ivory);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-evergreen);
+    color: var(--color-ivory);
+    overflow-x: hidden;
+  }
+
+  button,
+  a,
+  input {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background-color: rgba(230, 194, 116, 0.38);
+    color: #fffdf7;
+  }
+}
+
+/* 明亮圣诞冬日云杉背景：柔和暖金晨曦 + 浅雪辉光 + 轻盈莓红氛围 */
+.christmas-night-bg {
+  background-color: #1f5940;
+  background-image:
+    radial-gradient(ellipse 68% 54% at 50% 18%, rgba(247, 226, 171, 0.25) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 48% at 14% 72%, rgba(255, 250, 236, 0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 42% at 88% 36%, rgba(212, 62, 64, 0.14) 0%, transparent 62%),
+    linear-gradient(180deg, #277050 0%, #1e573e 54%, #194a34 100%);
+}
+
+/* 复古圣诞画片羊皮纸卡面：与水彩插画米白纸底精准匹配 */
+.holiday-plate-surface {
+  background-color: #faf4e4;
+  background-image: radial-gradient(
+    ellipse at 50% 44%,
+    #fbf6e9 0%,
+    #f5edd9 100%
+  );
+  border: 1px solid rgba(214, 177, 106, 0.58);
+  box-shadow: 0 18px 44px -22px rgba(4, 12, 8, 0.65);
+}
+
+/* 圣诞插画边缘柔化羽化，彻底消除米黄方框边界 */
+.plate-blend {
+  -webkit-mask-image: radial-gradient(ellipse 84% 84% at 50% 50%, #000 68%, transparent 100%);
+  mask-image: radial-gradient(ellipse 84% 84% at 50% 50%, #000 68%, transparent 100%);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes editorialEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stampSettle {
+  0% {
+    opacity: 0;
+    transform: scale(1.06) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-2deg);
+  }
+}
+
+.animate-editorial-in {
+  animation: editorialEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-stamp-in {
+  animation: stampSettle 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-editorial-in,
+  .animate-stamp-in {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

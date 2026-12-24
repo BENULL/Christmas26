@@ -1,0 +1,8 @@
+{
+  "name": "Remix 冬夜甜点屋 · 圣诞甜品人格测试",
+  "description": "基于荣格内外倾、大五人格与压力应对理论的极速 4 题圣诞甜品测试，生成带动态二维码的复古手绘贺卡海报。",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
