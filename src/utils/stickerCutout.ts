@@ -130,13 +130,48 @@ export function createSeamlessCutout(
 
 const stickerCache = new Map<string, Promise<string>>();
 
+/** 将 Canvas 转为轻量 Blob URL（优先 WebP），避免把几百 KB base64 塞进 DOM 反复解码 */
+function canvasToObjectUrl(canvas: HTMLCanvasElement): Promise<string> {
+  return new Promise((resolve) => {
+    const fallbackToDataUrl = () => {
+      try {
+        resolve(canvas.toDataURL('image/png'));
+      } catch {
+        resolve('');
+      }
+    };
+    if (typeof canvas.toBlob !== 'function') {
+      fallbackToDataUrl();
+      return;
+    }
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          resolve(URL.createObjectURL(blob));
+        } else {
+          canvas.toBlob((pngBlob) => {
+            if (pngBlob) resolve(URL.createObjectURL(pngBlob));
+            else fallbackToDataUrl();
+          }, 'image/png');
+        }
+      },
+      'image/webp',
+      0.9,
+    );
+  });
+}
+
+/** 统一贴纸规格（首页雪地与选项/搭子小图复用同一份缓存，避免重复抠图） */
+export const SHARED_STICKER_SIZE = 220;
+export const SHARED_STICKER_BORDER = 11;
+
 /**
- * 为甜品水彩图生成带真实轮廓白边的透明底贴纸 data URL（带内存缓存）。
+ * 为甜品水彩图生成带真实轮廓白边的透明底贴纸 URL（带内存缓存与 Blob URL）。
  */
 export function generateStickerDataUrl(
   src: string,
-  innerSize = 180,
-  borderPx = 9,
+  innerSize = SHARED_STICKER_SIZE,
+  borderPx = SHARED_STICKER_BORDER,
 ): Promise<string> {
   const key = `${src}:${innerSize}:${borderPx}`;
   const cached = stickerCache.get(key);
@@ -147,7 +182,7 @@ export function generateStickerDataUrl(
     if (!img) return src;
 
     const cutout = createSeamlessCutout(img, innerSize, 32);
-    const pad = borderPx + 6;
+    const pad = borderPx + 4;
     const totalSize = innerSize + pad * 2;
 
     // 制作纯白剪影蒙版
@@ -161,27 +196,31 @@ export function generateStickerDataUrl(
     sctx.fillStyle = '#FFFFFF';
     sctx.fillRect(0, 0, innerSize, innerSize);
 
-    // 合成外圈均匀白边 + 甜品本体
+    // 合成外圈均匀白边 + 甜品本体（精简采样数，兼顾圆润轮廓与流畅性能）
     const out = document.createElement('canvas');
     out.width = totalSize;
     out.height = totalSize;
     const ctx = out.getContext('2d');
     if (!ctx) return src;
 
-    const steps = 20;
-    const rings = [borderPx, borderPx * 0.55];
-    for (const radius of rings) {
-      for (let i = 0; i < steps; i += 1) {
-        const angle = (i * Math.PI * 2) / steps;
-        const ox = Math.cos(angle) * radius;
-        const oy = Math.sin(angle) * radius;
-        ctx.drawImage(sil, pad + ox, pad + oy);
-      }
+    const steps = 14;
+    for (let i = 0; i < steps; i += 1) {
+      const angle = (i * Math.PI * 2) / steps;
+      const ox = Math.cos(angle) * borderPx;
+      const oy = Math.sin(angle) * borderPx;
+      ctx.drawImage(sil, pad + ox, pad + oy);
+    }
+    const innerSteps = 8;
+    const innerR = borderPx * 0.52;
+    for (let i = 0; i < innerSteps; i += 1) {
+      const angle = (i * Math.PI * 2) / innerSteps;
+      ctx.drawImage(sil, pad + Math.cos(angle) * innerR, pad + Math.sin(angle) * innerR);
     }
     ctx.drawImage(sil, pad, pad);
     ctx.drawImage(cutout, pad, pad);
 
-    return out.toDataURL('image/png');
+    const url = await canvasToObjectUrl(out);
+    return url || src;
   })();
 
   stickerCache.set(key, task);
@@ -191,11 +230,11 @@ export function generateStickerDataUrl(
 const cutoutCache = new Map<string, Promise<string>>();
 
 /**
- * 为甜品水彩图生成无白边透明底 PNG data URL（带内存缓存），避免浅色卡片上出现方框。
+ * 为甜品水彩图生成无白边透明底 Blob URL（带内存缓存），避免浅色卡片上出现方框。
  */
 export function generateCutoutDataUrl(
   src: string,
-  size = 360,
+  size = 320,
 ): Promise<string> {
   const key = `cutout:${src}:${size}`;
   const cached = cutoutCache.get(key);
@@ -205,7 +244,8 @@ export function generateCutoutDataUrl(
     const img = await loadImage(src);
     if (!img) return src;
     const cutout = createSeamlessCutout(img, size, 32);
-    return cutout.toDataURL('image/png');
+    const url = await canvasToObjectUrl(cutout);
+    return url || src;
   })();
 
   cutoutCache.set(key, task);

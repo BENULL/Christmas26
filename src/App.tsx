@@ -18,7 +18,12 @@ import { SnowCanvas } from './components/SnowCanvas';
 import { ChristmasWelcomeScene } from './components/ChristmasWelcomeScene';
 import { SharePosterModal } from './components/SharePosterModal';
 import { generateResultPoster } from './utils/posterGenerator';
-import { generateCutoutDataUrl, generateStickerDataUrl } from './utils/stickerCutout';
+import {
+  SHARED_STICKER_BORDER,
+  SHARED_STICKER_SIZE,
+  generateCutoutDataUrl,
+  generateStickerDataUrl,
+} from './utils/stickerCutout';
 import { getDessertImage } from './utils/dessertImages';
 import { getShareUrl } from './utils/shareUrl';
 
@@ -101,7 +106,11 @@ export default function App() {
     const loadMiniIcons = async () => {
       const entries = await Promise.all(
         DESSERTS.map(async (item) => {
-          const url = await generateStickerDataUrl(getDessertImage(item.id), 96, 5);
+          const url = await generateStickerDataUrl(
+            getDessertImage(item.id),
+            SHARED_STICKER_SIZE,
+            SHARED_STICKER_BORDER,
+          );
           return [item.id, url] as const;
         }),
       );
@@ -133,7 +142,7 @@ export default function App() {
       return;
     }
     let active = true;
-    void generateCutoutDataUrl(getDessertImage(evaluation.dessert.id), 360).then((url) => {
+    void generateCutoutDataUrl(getDessertImage(evaluation.dessert.id), 320).then((url) => {
       if (active) setHeroCutout(url);
     });
     return () => {

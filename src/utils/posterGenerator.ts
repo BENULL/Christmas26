@@ -199,9 +199,12 @@ export async function generateResultPoster({
 }: PosterInput): Promise<string> {
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     try {
-      await document.fonts.ready;
+      await Promise.race([
+        document.fonts.ready,
+        new Promise<void>((resolve) => window.setTimeout(resolve, 400)),
+      ]);
     } catch {
-      // 弱网环境下直接用回退字体绘制
+      // 弱网或字体不可达时直接用系统字体立即绘制
     }
   }
 
@@ -209,6 +212,23 @@ export async function generateResultPoster({
   const plateIdx = DESSERTS.findIndex((item) => item.id === dessert.id);
   const plateNo = String(plateIdx + 1).padStart(2, '0');
   const partner = DESSERT_MAP[dessert.partnerId];
+  const qrSize = 166;
+  const qrCanvas = document.createElement('canvas');
+
+  // 并行加载主图、搭子图与二维码，避免串行等待
+  const [heroImg, partnerImg] = await Promise.all([
+    loadImage(getDessertImage(dessert.id)),
+    loadImage(getDessertImage(partner.id)),
+    QRCode.toCanvas(qrCanvas, getShareUrl(), {
+      width: qrSize,
+      margin: 1,
+      color: {
+        dark: '#122E22',
+        light: '#FFFFFF',
+      },
+      errorCorrectionLevel: 'M',
+    }),
+  ]);
 
   const canvas = document.createElement('canvas');
   canvas.width = POSTER_W;
@@ -312,9 +332,8 @@ export async function generateResultPoster({
   drawFourPointStar(ctx, centerX + 174, imgCY + 92, 10, '#A62226');
   drawFourPointStar(ctx, centerX - 146, imgCY + 108, 9, '#C9A45E');
 
-  const img = await loadImage(getDessertImage(dessert.id));
-  if (img) {
-    const seamless = createSeamlessCutout(img, imgSize, 32);
+  if (heroImg) {
+    const seamless = createSeamlessCutout(heroImg, imgSize, 32);
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
     ctx.drawImage(seamless, imgX, imgY, imgSize, imgSize);
@@ -450,7 +469,6 @@ export async function generateResultPoster({
   ctx.stroke();
   ctx.restore();
 
-  const partnerImg = await loadImage(getDessertImage(partner.id));
   if (partnerImg) {
     const partnerCutout = createSeamlessCutout(partnerImg, 112, 26);
     ctx.save();
@@ -537,7 +555,6 @@ export async function generateResultPoster({
   ctx.lineTo(cardX + cardW - 14, bandY);
   ctx.stroke();
 
-  const qrSize = 166;
   const qrX = innerRight - qrSize;
   const qrY = bandY + 34;
 
@@ -563,16 +580,6 @@ export async function generateResultPoster({
   ctx.lineWidth = 2;
   ctx.strokeRect(qrX - 11, qrY - 11, qrSize + 22, qrSize + 22);
 
-  const qrCanvas = document.createElement('canvas');
-  await QRCode.toCanvas(qrCanvas, getShareUrl(), {
-    width: qrSize,
-    margin: 1,
-    color: {
-      dark: '#122E22',
-      light: '#FFFFFF',
-    },
-    errorCorrectionLevel: 'M',
-  });
   ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
 
   ctx.textAlign = 'center';

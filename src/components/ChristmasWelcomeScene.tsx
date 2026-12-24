@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { DESSERTS, type DessertId } from '../data/desserts';
-import { generateStickerDataUrl } from '../utils/stickerCutout';
+import {
+  SHARED_STICKER_BORDER,
+  SHARED_STICKER_SIZE,
+  generateStickerDataUrl,
+} from '../utils/stickerCutout';
 import { getDessertImage } from '../utils/dessertImages';
 
 interface TreeProps {
@@ -164,13 +168,28 @@ const STICKER_SLOTS: StickerSlot[] = [
 
 export function ChristmasWelcomeScene() {
   const [stickers, setStickers] = useState<Partial<Record<DessertId, string>>>({});
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 640 : true,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 640px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   useEffect(() => {
     let active = true;
     const loadAll = async () => {
       const entries = await Promise.all(
         DESSERTS.map(async (item) => {
-          const url = await generateStickerDataUrl(getDessertImage(item.id), 360, 16);
+          const url = await generateStickerDataUrl(
+            getDessertImage(item.id),
+            SHARED_STICKER_SIZE,
+            SHARED_STICKER_BORDER,
+          );
           return [item.id, url] as const;
         }),
       );
@@ -182,6 +201,10 @@ export function ChristmasWelcomeScene() {
       active = false;
     };
   }, []);
+
+  const visibleSlots = STICKER_SLOTS.filter((slot) =>
+    isDesktop ? slot.visibility !== 'mobile' : slot.visibility !== 'desktop',
+  );
 
   return (
     <div
@@ -252,22 +275,17 @@ export function ChristmasWelcomeScene() {
       <span className="absolute bottom-32 left-[63%] hidden h-2 w-2 rotate-45 bg-crimson/70 lg:block" />
       <span className="absolute bottom-20 right-[18%] hidden h-1.5 w-1.5 rotate-45 bg-gold/85 sm:block" />
 
-      {/* 大尺寸饱满错落的白边甜品贴纸铺满雪地 */}
+      {/* 大尺寸饱满错落的白边甜品贴纸铺满雪地（仅挂载当前屏幕所需贴纸） */}
       <div className="absolute inset-x-0 bottom-0 h-64 sm:h-80 lg:h-[340px]">
-        {STICKER_SLOTS.map((slot) => {
+        {visibleSlots.map((slot) => {
           const url = stickers[slot.dessertId];
           if (!url) return null;
-          const visibilityClass =
-            slot.visibility === 'desktop'
-              ? 'hidden sm:block'
-              : slot.visibility === 'mobile'
-                ? 'block sm:hidden'
-                : 'block';
           return (
             <img
               key={slot.id}
               src={url}
               alt=""
+              decoding="async"
               style={{
                 left: slot.left,
                 right: slot.right,
@@ -275,7 +293,7 @@ export function ChristmasWelcomeScene() {
                 transform: `rotate(${slot.rotate}deg)`,
                 zIndex: slot.z,
               }}
-              className={`absolute ${slot.sizeClass} h-auto select-none object-contain drop-shadow-[0_14px_18px_rgba(18,52,36,0.28)] transition-opacity duration-300 ${visibilityClass}`}
+              className={`absolute ${slot.sizeClass} h-auto select-none object-contain drop-shadow-[0_12px_16px_rgba(18,52,36,0.26)]`}
             />
           );
         })}
